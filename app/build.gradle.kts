@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.ktlint)
     alias(libs.plugins.hilt)
 }
 
@@ -15,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 34
 
-        val versionString = "0.7.3" // x-release-please-version
+        val versionString = "1.2.0" // x-release-please-version
         versionName = versionString
 
         // Auto-calculate versionCode from versionName (e.g., 1.2.3 -> 10203)

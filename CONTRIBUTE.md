@@ -34,16 +34,36 @@ Android 앱은 `app/` 모듈에 있습니다.
 ## 빌드, 테스트, 검증 명령어
 
 - `./gradlew assembleDebug`: 디버그 APK 빌드
+  - 빠른 빌드: `./gradlew assembleDebug --build-cache --configuration-cache --parallel`
 - `./gradlew installDebug`: 디바이스에 디버그 APK 설치
 - `./gradlew testDebugUnitTest`: 로컬 JVM 단위 테스트 실행
 - `./gradlew lint`: Android Lint 실행
 - `./gradlew lintJson`: JSON 포맷/유효성 검증
 - `./gradlew clean`: 빌드 산출물 정리
+
 Windows에서는 `gradlew.bat`를 사용합니다.
+
+### adb 무선 디버깅
+
+Android SDK의 adb를 사용하여 무선으로 기기에 연결할 수 있습니다:
+
+```bash
+# 페어링 (최초 1회)
+adb pair <IP>:<페어링_포트> <페어링_코드>
+
+# 연결
+adb connect <IP>:<연결_포트>
+
+# 기기 확인
+adb devices -l
+
+# APK 설치
+adb install -r app/build/outputs/apk/debug/teogeul-debug-*.apk
+```
 
 ## 하드웨어 영문 레이아웃 선택
 
-하드웨어 영문 레이아웃은 **앱 설정(하드웨어 영문 키보드 종류)**로 결정됩니다.
+하드웨어 영문 레이아웃은 앱 설정(하드웨어 영문 키보드 종류)으로 결정됩니다.
 
 - 앱 설정 UI: `app/src/main/java/io/github/lens0021/teogeul/ui/SettingsActivity.kt`
 - 적용 로직: `app/src/main/java/io/github/lens0021/teogeul/IMEService.kt`
@@ -87,17 +107,17 @@ Windows에서는 `gradlew.bat`를 사용합니다.
 
 - 영어 설정이 쿼티인 경우:
   - 영문 모드에서 q/z 키 이벤트를 **QWERTY 레이아웃**으로 해석합니다.
-  - 변환 결과가 곧바로 `commitText`로 전달되어 **"q", "z"**가 입력됩니다.
+  - 변환 결과가 곧바로 `commitText`로 전달되어 "q", "z"가 입력됩니다.
 - 영어 설정이 드보락인 경우:
   - 영문 모드에서 q/z 키 이벤트를 **Dvorak 레이아웃**으로 변환합니다.
-  - Dvorak 매핑에 따라 **"'", ";"**가 입력됩니다.
+  - Dvorak 매핑에 따라 "'", ";"가 입력됩니다.
 - 한글 설정이 두벌식인 경우 (영어 설정과 무관):
   - 한글 모드에서 q/z 키 이벤트를 **두벌식** 레이아웃으로 변환합니다.
-  - 두벌식 매핑에 따라 **"ㅂ", "ㅋ"**이 조합 입력으로 들어가고,
+  - 두벌식 매핑에 따라 "ㅂ", "ㅋ"이 조합 입력으로 들어가고,
     조합 규칙에 따라 `setComposingText`/`finishComposingText`로 확정됩니다.
 - 한글 설정이 세벌식 최종(391)인 경우 (영어 설정과 무관):
   - 한글 모드에서 q/z 키 이벤트를 **세벌식 최종(391)** 레이아웃으로 변환합니다.
-  - 매핑에 따라 **종성 "ㅅ", "ㅁ"** 값이 입력됩니다
+  - 매핑에 따라 종성 "ㅅ", 종성 "ㅁ" 값이 입력됩니다
     (조합 중에는 `setComposingText`, 확정 시 `commitText`).
 
 ## 커밋 및 PR 가이드

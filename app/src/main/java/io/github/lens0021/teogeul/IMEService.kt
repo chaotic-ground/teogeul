@@ -8,7 +8,6 @@ import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
 import io.github.lens0021.teogeul.config.SettingsDefaults
 import io.github.lens0021.teogeul.config.SettingsRepository
 import io.github.lens0021.teogeul.config.SettingsSnapshot
@@ -27,6 +26,7 @@ import io.github.lens0021.teogeul.korean.HangulEngine.FinishComposingEvent
 import io.github.lens0021.teogeul.korean.HangulEngine.HangulEngineEvent
 import io.github.lens0021.teogeul.korean.HangulEngine.HangulEngineListener
 import io.github.lens0021.teogeul.korean.HangulEngine.SetComposingEvent
+import io.github.lens0021.teogeul.model.KeyMappings
 import io.github.lens0021.teogeul.model.KeyStroke
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,14 +37,14 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-class IMEService() : InputMethodService(), HangulEngineListener {
+class IMEService() :
+    InputMethodService(),
+    HangulEngineListener {
     companion object {
         private var instance: IMEService? = null
 
         @JvmStatic
-        fun getInstance(): IMEService? {
-            return instance
-        }
+        fun getInstance(): IMEService? = instance
     }
 
     protected var inputConnection: InputConnection? = null
@@ -69,7 +69,8 @@ class IMEService() : InputMethodService(), HangulEngineListener {
 
     var timeoutHandler: Handler? = null
 
-    var hardwareLangKey: KeyStroke? = null
+    var hardwareLangKey: KeyStroke? = null // deprecated
+    var keyMappings: KeyMappings = KeyMappings.EMPTY
     private var skipNextWindowHiddenSwitch: Boolean = false
 
     private val layoutConverter = LayoutConverter()
@@ -81,12 +82,20 @@ class IMEService() : InputMethodService(), HangulEngineListener {
             directInputModeProvider = { directInputMode },
             alphabetLayoutProvider = { alphabetLayout },
             hardLangKeyProvider = { hardwareLangKey },
+            keyMappingsProvider = { keyMappings },
             currentLanguageProvider = { currentLanguage },
             toggleLanguage = { toggleLanguage() },
             resetCharComposition = { resetCharComposition() },
             currentInputEditorInfoProvider = { currentInputEditorInfo },
             sendDefaultEditorAction = { sendDefaultEditorAction(it) },
             markInput = {},
+            sendKeyEvent = { keyEvent ->
+                currentInputConnection?.sendKeyEvent(keyEvent)
+            },
+            openIMEPicker = {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.showInputMethodPicker()
+            },
         )
     }
 
@@ -189,7 +198,8 @@ class IMEService() : InputMethodService(), HangulEngineListener {
         if (resetLanguage) {
             applyStartLanguage(snapshot.systemStartHangulMode)
         }
-        hardwareLangKey = KeyStroke.parse(snapshot.systemHardwareLangKeyStroke)
+        hardwareLangKey = KeyStroke.parse(snapshot.systemHardwareLangKeyStroke) // deprecated
+        keyMappings = KeyMappings.parse(snapshot.systemKeyMappings)
 
         // 서브타입에서 레이아웃을 지정했다면 우선 적용하고, 없으면 앱 설정을 사용합니다.
         alphabetLayout = resolveAlphabetLayout(snapshot)
@@ -295,13 +305,9 @@ class IMEService() : InputMethodService(), HangulEngineListener {
         return consumeDownEvent
     }
 
-    override fun onEvaluateFullscreenMode(): Boolean {
-        return false
-    }
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
-    override fun onEvaluateInputViewShown(): Boolean {
-        return super.onEvaluateInputViewShown()
-    }
+    override fun onEvaluateInputViewShown(): Boolean = super.onEvaluateInputViewShown()
 
     override fun onWindowHidden() {
         super.onWindowHidden()
@@ -351,13 +357,6 @@ class IMEService() : InputMethodService(), HangulEngineListener {
         if (isHardwareKeyboardActive()) {
             return
         }
-        Toast
-            .makeText(
-                this,
-                R.string.toast_hardware_keyboard_missing,
-                Toast.LENGTH_SHORT,
-            )
-            .show()
         skipNextWindowHiddenSwitch = true
         switchToNextInputMethod(false)
     }

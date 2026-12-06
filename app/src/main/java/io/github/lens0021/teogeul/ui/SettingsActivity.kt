@@ -25,8 +25,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.lens0021.teogeul.R
 import io.github.lens0021.teogeul.IMEService
+import io.github.lens0021.teogeul.R
+import io.github.lens0021.teogeul.model.KeyMappings
 
 @AndroidEntryPoint
 class SettingsActivity : ComponentActivity() {
@@ -53,10 +54,7 @@ class SettingsActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = "main",
                     ) {
-                        composable("main") { SettingsMainScreen(navController) }
-                        composable("input_method") { InputMethodScreen(navController) }
-                        composable("hard_keyboard") { HardKeyboardScreen(navController, viewModel) }
-                        composable("system") { SystemScreen(navController, viewModel) }
+                        composable("main") { SettingsMainScreen(navController, viewModel) }
                         composable("about") { AboutScreen(navController) }
                     }
                 }
@@ -65,60 +63,148 @@ class SettingsActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun dynamicLightColorScheme(): ColorScheme {
-        return lightColorScheme()
-    }
+    private fun dynamicLightColorScheme(): ColorScheme = lightColorScheme()
 }
 
 // ===== Main Screen =====
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsMainScreen(navController: NavController) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.preference_ime_setting_app)) },
+fun SettingsMainScreen(
+    navController: NavController,
+    viewModel: SettingsViewModel,
+) {
+    val hardwareHangulLayout by viewModel.hardwareHangulLayout.collectAsState()
+    val hardwareAlphabetLayout by viewModel.hardwareAlphabetLayout.collectAsState()
+    val useMoachigi by viewModel.hardwareUseMoachigi.collectAsState()
+    val fullMoachigi by viewModel.hardwareFullMoachigi.collectAsState()
+    val moachingiDelay by viewModel.hardwareFullMoachingiDelay.collectAsState()
+    val useStandardJamo by viewModel.systemUseStandardJamo.collectAsState()
+    val startHangulMode by viewModel.systemStartHangulMode.collectAsState()
+    val keyMappingsString by viewModel.systemKeyMappings.collectAsState()
+
+    val hardwareHangulEntries = stringArrayResource(R.array.keyboard_hangul_layout).toList()
+    val hardwareHangulValues = stringArrayResource(R.array.keyboard_hangul_layout_id).toList()
+    val hardwareAlphabetEntries = stringArrayResource(R.array.keyboard_alphabet_layout).toList()
+    val hardwareAlphabetValues = stringArrayResource(R.array.keyboard_alphabet_layout_id).toList()
+    val startHangulEntries = stringArrayResource(R.array.start_hangul_mode_entries).toList()
+    val startHangulValues = stringArrayResource(R.array.start_hangul_mode_values).toList()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        // ===== Installation Section =====
+        item {
+            EnableInputMethodPreference(
+                title = stringResource(R.string.preference_method_enabler_title),
+                summary = stringResource(R.string.preference_method_enabler_summary),
             )
-        },
-    ) { paddingValues ->
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-        ) {
-            item {
-                SettingSectionItem(
-                    title = stringResource(R.string.preference_method_setting_menu),
-                    icon = Icons.Default.Settings,
-                    onClick = { navController.navigate("input_method") },
-                )
-            }
+        }
 
-            item {
-                SettingSectionItem(
-                    title = stringResource(R.string.preference_hardware_setting_menu),
-                    icon = Icons.Default.Keyboard,
-                    onClick = { navController.navigate("hard_keyboard") },
-                )
-            }
+        item {
+            PickInputMethodPreference(
+                title = stringResource(R.string.preference_method_picker_title),
+            )
+        }
 
-            item {
-                SettingSectionItem(
-                    title = stringResource(R.string.preference_system_setting_menu),
-                    icon = Icons.Default.Build,
-                    onClick = { navController.navigate("system") },
-                )
-            }
+        item { HorizontalDivider() }
 
-            item {
-                SettingSectionItem(
-                    title = stringResource(R.string.preference_aboutime_menu),
-                    icon = Icons.Default.Info,
-                    onClick = { navController.navigate("about") },
-                )
-            }
+        item {
+            KeyboardListPreference(
+                title = stringResource(R.string.preference_hardware_hangul_title),
+                summary = stringResource(R.string.preference_hardware_hangul_summary),
+                entries = hardwareHangulEntries,
+                entryValues = hardwareHangulValues,
+                selectedValue = hardwareHangulLayout,
+                onValueChange = { viewModel.updatePreference("hardware_hangul_layout", it) },
+            )
+        }
+
+        item {
+            KeyboardListPreference(
+                title = stringResource(R.string.preference_hardware_alphabet_title),
+                summary = stringResource(R.string.preference_hardware_alphabet_summary),
+                entries = hardwareAlphabetEntries,
+                entryValues = hardwareAlphabetValues,
+                selectedValue = hardwareAlphabetLayout,
+                onValueChange = { viewModel.updatePreference("hardware_alphabet_layout", it) },
+            )
+        }
+
+        item {
+            CheckboxPreference(
+                title = stringResource(R.string.preference_hardware_use_moachigi_title),
+                summary = stringResource(R.string.preference_hardware_use_moachigi_summary),
+                checked = useMoachigi,
+                onCheckedChange = { viewModel.updatePreference("hardware_use_moachigi", it) },
+            )
+        }
+
+        item {
+            CheckboxPreference(
+                title = stringResource(R.string.preference_hardware_full_moachigi_title),
+                summary = stringResource(R.string.preference_hardware_full_moachigi_summary),
+                checked = fullMoachigi,
+                onCheckedChange = { viewModel.updatePreference("hardware_full_moachigi", it) },
+            )
+        }
+
+        item {
+            IntEditTextPreference(
+                title = stringResource(R.string.preference_hardware_full_moachigi_delay_title),
+                summary = stringResource(R.string.preference_hardware_full_moachigi_delay_summary),
+                value = moachingiDelay,
+                onValueChange = { viewModel.updatePreference("hardware_full_moachigi_delay", it) },
+            )
+        }
+
+        item {
+            CheckboxPreference(
+                title = stringResource(R.string.preference_system_use_standard_jamo_title),
+                summary = stringResource(R.string.preference_system_use_standard_jamo_summary),
+                checked = useStandardJamo,
+                onCheckedChange = { viewModel.updatePreference("system_use_standard_jamo", it) },
+            )
+        }
+
+        item {
+            ListPreference(
+                title = stringResource(R.string.preference_system_start_hangul_mode_title),
+                summary = stringResource(R.string.preference_system_start_hangul_mode_summary),
+                entries = startHangulEntries,
+                entryValues = startHangulValues,
+                selectedValue = startHangulMode,
+                onValueChange = { viewModel.updatePreference("system_start_hangul_mode", it) },
+            )
+        }
+
+        item {
+            val keyMappings =
+                remember(keyMappingsString) {
+                    KeyMappings.parse(keyMappingsString)
+                }
+
+            KeyMappingsPreference(
+                title = stringResource(R.string.preference_key_mappings_title),
+                mappings = keyMappings.mappings,
+                onMappingsChange = { newMappings ->
+                    viewModel.updatePreference(
+                        "system_key_mappings",
+                        KeyMappings(newMappings).serialize(),
+                    )
+                },
+            )
+        }
+
+        item { HorizontalDivider() }
+
+        // ===== IME Info Section =====
+        item {
+            SettingSectionItem(
+                title = stringResource(R.string.preference_aboutime_menu),
+                icon = Icons.Default.Info,
+                onClick = { navController.navigate("about") },
+            )
         }
     }
 }
@@ -153,217 +239,6 @@ private fun SettingSectionItem(
     HorizontalDivider()
 }
 
-// ===== Input Method Screen =====
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun InputMethodScreen(navController: NavController) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.preference_method_setting_menu)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { paddingValues ->
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-        ) {
-            item {
-                PreferenceCategory(
-                    title = stringResource(R.string.preference_method_setting_menu),
-                )
-            }
-
-            item {
-                EnableInputMethodPreference(
-                    title = stringResource(R.string.preference_method_enabler_title),
-                    summary = stringResource(R.string.preference_method_enabler_summary),
-                )
-            }
-
-            item {
-                PickInputMethodPreference(
-                    title = stringResource(R.string.preference_method_picker_title),
-                )
-            }
-        }
-    }
-}
-
-// ===== Hardware Keyboard Screen =====
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HardKeyboardScreen(
-    navController: NavController,
-    viewModel: SettingsViewModel,
-) {
-    val hardwareHangulLayout by viewModel.hardwareHangulLayout.collectAsState()
-    val hardwareAlphabetLayout by viewModel.hardwareAlphabetLayout.collectAsState()
-    val useMoachigi by viewModel.hardwareUseMoachigi.collectAsState()
-    val fullMoachigi by viewModel.hardwareFullMoachigi.collectAsState()
-    val moachingiDelay by viewModel.hardwareFullMoachingiDelay.collectAsState()
-
-    val hardwareHangulEntries = stringArrayResource(R.array.keyboard_hangul_layout).toList()
-    val hardwareHangulValues = stringArrayResource(R.array.keyboard_hangul_layout_id).toList()
-    val hardwareAlphabetEntries = stringArrayResource(R.array.keyboard_alphabet_layout).toList()
-    val hardwareAlphabetValues = stringArrayResource(R.array.keyboard_alphabet_layout_id).toList()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.preference_hardware_setting_menu)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { paddingValues ->
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-        ) {
-            item {
-                PreferenceCategory(
-                    title = stringResource(R.string.preference_hardware_setting_menu),
-                )
-            }
-
-            item {
-                KeyboardListPreference(
-                    title = stringResource(R.string.preference_hardware_hangul_title),
-                    summary = stringResource(R.string.preference_hardware_hangul_summary),
-                    entries = hardwareHangulEntries,
-                    entryValues = hardwareHangulValues,
-                    selectedValue = hardwareHangulLayout,
-                    onValueChange = { viewModel.updatePreference("hardware_hangul_layout", it) },
-                )
-            }
-
-            item {
-                KeyboardListPreference(
-                    title = stringResource(R.string.preference_hardware_alphabet_title),
-                    summary = stringResource(R.string.preference_hardware_alphabet_summary),
-                    entries = hardwareAlphabetEntries,
-                    entryValues = hardwareAlphabetValues,
-                    selectedValue = hardwareAlphabetLayout,
-                    onValueChange = { viewModel.updatePreference("hardware_alphabet_layout", it) },
-                )
-            }
-
-            item {
-                CheckboxPreference(
-                    title = stringResource(R.string.preference_hardware_use_moachigi_title),
-                    summary = stringResource(R.string.preference_hardware_use_moachigi_summary),
-                    checked = useMoachigi,
-                    onCheckedChange = { viewModel.updatePreference("hardware_use_moachigi", it) },
-                )
-            }
-
-            item {
-                CheckboxPreference(
-                    title = stringResource(R.string.preference_hardware_full_moachigi_title),
-                    summary = stringResource(R.string.preference_hardware_full_moachigi_summary),
-                    checked = fullMoachigi,
-                    onCheckedChange = { viewModel.updatePreference("hardware_full_moachigi", it) },
-                )
-            }
-
-            item {
-                IntEditTextPreference(
-                    title = stringResource(R.string.preference_hardware_full_moachigi_delay_title),
-                    summary = stringResource(R.string.preference_hardware_full_moachigi_delay_summary),
-                    value = moachingiDelay,
-                    onValueChange = { viewModel.updatePreference("hardware_full_moachigi_delay", it) },
-                )
-            }
-        }
-    }
-}
-
-// ===== System Screen =====
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SystemScreen(
-    navController: NavController,
-    viewModel: SettingsViewModel,
-) {
-    val useStandardJamo by viewModel.systemUseStandardJamo.collectAsState()
-    val startHangulMode by viewModel.systemStartHangulMode.collectAsState()
-    val hardwareLangKeyStroke by viewModel.systemHardwareLangKeyStroke.collectAsState()
-
-    val startHangulEntries = stringArrayResource(R.array.start_hangul_mode_entries).toList()
-    val startHangulValues = stringArrayResource(R.array.start_hangul_mode_values).toList()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.preference_system_setting_menu)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { paddingValues ->
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-        ) {
-            item {
-                PreferenceCategory(
-                    title = stringResource(R.string.preference_system_setting_menu),
-                )
-            }
-
-            item {
-                CheckboxPreference(
-                    title = stringResource(R.string.preference_system_use_standard_jamo_title),
-                    summary = stringResource(R.string.preference_system_use_standard_jamo_summary),
-                    checked = useStandardJamo,
-                    onCheckedChange = { viewModel.updatePreference("system_use_standard_jamo", it) },
-                )
-            }
-
-            item {
-                ListPreference(
-                    title = stringResource(R.string.preference_system_start_hangul_mode_title),
-                    summary = stringResource(R.string.preference_system_start_hangul_mode_summary),
-                    entries = startHangulEntries,
-                    entryValues = startHangulValues,
-                    selectedValue = startHangulMode,
-                    onValueChange = { viewModel.updatePreference("system_start_hangul_mode", it) },
-                )
-            }
-
-            item {
-                KeystrokePreference(
-                    title = stringResource(R.string.preference_hardware_lang_key_title),
-                    summary = stringResource(R.string.preference_hardware_lang_key_summary),
-                    keystrokeValue = hardwareLangKeyStroke,
-                    onValueChange = { viewModel.updatePreference("system_hardware_lang_key_stroke", it) },
-                )
-            }
-        }
-    }
-}
-
 // ===== About Screen =====
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -390,25 +265,12 @@ fun AboutScreen(navController: NavController) {
                     .padding(paddingValues),
         ) {
             item {
-                PreferenceCategory(
-                    title = stringResource(R.string.preference_aboutime_menu),
-                )
-            }
-
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.teogeul_korean),
-                    onClick = {},
-                    enabled = false,
-                )
-            }
-
-            item {
                 PreferenceItem(
                     title = stringResource(R.string.preference_about_license),
                     summary = stringResource(R.string.teogeul_korean_license),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.apache.org/licenses/LICENSE-2.0"))
+                        val intent =
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.apache.org/licenses/LICENSE-2.0"))
                         context.startActivity(intent)
                     },
                 )

@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.2.0](https://github.com/lens0021/teogeul/compare/v1.1.0...v1.2.0) (2025-12-27)
+
+
+### Features
+
+* Add multiple hardware key mappings support ([#92](https://github.com/lens0021/teogeul/issues/92)) ([2286a3f](https://github.com/lens0021/teogeul/commit/2286a3ff94f97377b1453f2ff825305f2c8addaf))
+
+## [1.1.0](https://github.com/lens0021/teogeul/compare/v1.0.0...v1.1.0) (2025-12-27)
+
+
+### Features
+
+* Flatten settings screen to single page ([#88](https://github.com/lens0021/teogeul/issues/88)) ([1db1ba1](https://github.com/lens0021/teogeul/commit/1db1ba17f26eb173190dc20d734535198447cb2f))
+
+
+### Bug Fixes
+
+* Prevent Shift key from breaking Hangul composition ([#91](https://github.com/lens0021/teogeul/issues/91)) ([3e06c70](https://github.com/lens0021/teogeul/commit/3e06c706ad844c934b9f88e4643a904e9064ee12))
+
+## [1.0.0](https://github.com/lens0021/teogeul/compare/v0.7.3...v1.0.0) (2025-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* add sigstore/cosign APK signing ([#84](https://github.com/lens0021/teogeul/issues/84))
+
+### Features
+
+* add sigstore/cosign APK signing ([#84](https://github.com/lens0021/teogeul/issues/84)) ([90f6356](https://github.com/lens0021/teogeul/commit/90f6356ac0414cdc82ac6bccce9e67a76a324e1b))
+
 ## [0.7.3](https://github.com/lens0021/teogeul/compare/v0.7.2...v0.7.3) (2025-12-27)
 
 
