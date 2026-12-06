@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -27,16 +28,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
-    }
-
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.10"
     }
 
     buildTypes {
@@ -64,6 +57,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 repositories {
     google()
     mavenCentral()
@@ -73,6 +72,10 @@ configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "com.squareup" && requested.name == "javapoet") {
             useVersion(libs.versions.javapoet.get())
+        }
+        // Hilt's processor pulls an older kotlin-metadata-jvm that can't read Kotlin 2.4 metadata.
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
         }
     }
 }
