@@ -1,6 +1,6 @@
 [versions]
 agp = "8.13.2"
-kotlin = "1.9.22"
+kotlin = "2.4.21"
 ktlint = "14.2.0"
 spotless = "8.1.0"
 coroutines = "1.7.3"
@@ -12,7 +12,7 @@ navigation-compose = "2.7.7"
 datastore = "1.1.1"
 lifecycle = "2.7.0"
 hilt = "2.50"
-ksp = "1.9.22-1.0.17"
+ksp = "2.3.15"
 javapoet = "1.13.0"
 robolectric = "4.12.2"
 
@@ -39,6 +39,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
