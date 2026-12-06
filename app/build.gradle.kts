@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "io.github.lens0021.teogeul"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.lens0021.teogeul"
