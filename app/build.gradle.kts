@@ -73,6 +73,10 @@ configurations.configureEach {
         if (requested.group == "com.squareup" && requested.name == "javapoet") {
             useVersion(libs.versions.javapoet.get())
         }
+        // Hilt's processor pulls an older kotlin-metadata-jvm that can't read Kotlin 2.4 metadata.
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+        }
     }
 }
 
