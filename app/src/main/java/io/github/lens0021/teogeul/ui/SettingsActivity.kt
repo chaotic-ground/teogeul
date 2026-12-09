@@ -96,6 +96,16 @@ fun SettingsMainScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
     ) {
+        // ===== Recommended: pick the IME on the phone (DeX) =====
+        item {
+            SmartPhonePickerPreference(
+                title = stringResource(R.string.preference_method_picker_smart_title),
+                summary = stringResource(R.string.preference_method_picker_smart_summary),
+            )
+        }
+
+        item { HorizontalDivider() }
+
         // ===== Installation Section =====
         item {
             EnableInputMethodPreference(

@@ -538,6 +538,25 @@ fun PickInputMethodPreference(
     )
 }
 
+/**
+ * 추천 버튼: 휴대폰 화면이 켜져 있으면 선택 창을 바로 휴대폰에 띄우고,
+ * 꺼져 있거나 잠겨 있으면 알림을 보냅니다(알림 권한이 없으면 선택 창을 직접 띄웁니다).
+ */
+@Composable
+fun SmartPhonePickerPreference(
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    PreferenceItem(
+        title = title,
+        summary = summary,
+        onClick = { PhonePicker.smartLaunch(context) },
+        modifier = modifier,
+    )
+}
+
 @Composable
 fun KeyMappingsPreference(
     title: String,
