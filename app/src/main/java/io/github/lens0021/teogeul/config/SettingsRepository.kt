@@ -79,6 +79,11 @@ class SettingsRepository(
             it[SettingsKeys.systemRightAltToggle] ?: SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE
         }
 
+    val systemAutoSwitchIme: Flow<Boolean> =
+        dataStore.data.map {
+            it[SettingsKeys.systemAutoSwitchIme] ?: SettingsDefaults.SYSTEM_AUTO_SWITCH_IME
+        }
+
     suspend fun saveLastLanguage(language: Int) {
         dataStore.edit { it[SettingsKeys.lastLanguage] = language }
     }
@@ -143,6 +148,9 @@ class SettingsRepository(
             systemRightAltToggle =
                 prefs[SettingsKeys.systemRightAltToggle]
                     ?: SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE,
+            systemAutoSwitchIme =
+                prefs[SettingsKeys.systemAutoSwitchIme]
+                    ?: SettingsDefaults.SYSTEM_AUTO_SWITCH_IME,
             lastLanguage = prefs[SettingsKeys.lastLanguage],
         )
     }

@@ -18,6 +18,7 @@ object SettingsDefaults {
     const val SYSTEM_KEY_MAPPINGS = "218|toggle_language" // KANA key -> Toggle Language
     const val SYSTEM_SHIFT_SPACE_TOGGLE = true
     const val SYSTEM_RIGHT_ALT_TOGGLE = false
+    const val SYSTEM_AUTO_SWITCH_IME = true
 }
 
 object SettingsValues {
@@ -39,6 +40,7 @@ object SettingsKeys {
     val systemKeyMappings = stringPreferencesKey("system_key_mappings")
     val systemShiftSpaceToggle = booleanPreferencesKey("system_shift_space_toggle")
     val systemRightAltToggle = booleanPreferencesKey("system_right_alt_toggle")
+    val systemAutoSwitchIme = booleanPreferencesKey("system_auto_switch_ime")
     val lastLanguage = intPreferencesKey("last_language")
 }
 
@@ -55,5 +57,6 @@ data class SettingsSnapshot(
     val systemKeyMappings: String,
     val systemShiftSpaceToggle: Boolean = SettingsDefaults.SYSTEM_SHIFT_SPACE_TOGGLE,
     val systemRightAltToggle: Boolean = SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE,
+    val systemAutoSwitchIme: Boolean = SettingsDefaults.SYSTEM_AUTO_SWITCH_IME,
     val lastLanguage: Int? = null,
 )

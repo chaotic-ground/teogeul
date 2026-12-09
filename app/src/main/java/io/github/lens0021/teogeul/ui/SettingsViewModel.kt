@@ -97,6 +97,13 @@ class SettingsViewModel
                 SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE,
             )
 
+        val systemAutoSwitchIme: StateFlow<Boolean> =
+            repository.systemAutoSwitchIme.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                SettingsDefaults.SYSTEM_AUTO_SWITCH_IME,
+            )
+
         fun updatePreference(
             key: String,
             value: Any,
@@ -115,6 +122,8 @@ class SettingsViewModel
                                 repository.updateBoolean(SettingsKeys.systemShiftSpaceToggle, value)
                             "system_right_alt_toggle" ->
                                 repository.updateBoolean(SettingsKeys.systemRightAltToggle, value)
+                            "system_auto_switch_ime" ->
+                                repository.updateBoolean(SettingsKeys.systemAutoSwitchIme, value)
                             "system_use_standard_jamo" ->
                                 repository.updateBoolean(
                                     SettingsKeys.systemUseStandardJamo,
