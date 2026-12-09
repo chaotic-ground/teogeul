@@ -81,6 +81,11 @@
 	<string name="preference_system_auto_switch_ime_title">물리 키보드가 없으면 이전 입력기로 전환</string>
 	<string name="preference_system_auto_switch_ime_summary">물리 키보드가 실제로 하나도 연결되어 있지 않을 때만, 화면 키보드가 필요하면 직전에 쓰던 입력기(없으면 삼성 키보드)로 바꿉니다. 입력창이 숨겨지거나 앱을 옮겨 다니는 것만으로는 바꾸지 않습니다. 블루투스 키보드를 끄면 그때 바뀝니다.\n꺼 두면 터글이 그대로 유지됩니다. 터글에는 화면 키보드가 없어, 키보드 없이 쓰려면 직접 다른 입력기를 선택해야 합니다(기본값: 켬).</string>
 
+	<string name="preference_current_value">현재: %1$s</string>
+	<string name="preference_current_none">없음</string>
+	<string name="preference_ime_enabled">켜짐</string>
+	<string name="preference_ime_disabled">꺼짐 — 눌러서 켜 주세요</string>
+	<string name="preference_current_ime_unknown">알 수 없음</string>
 
 	<!-- About -->
 	<string name="preference_aboutime_menu">IME 정보</string>

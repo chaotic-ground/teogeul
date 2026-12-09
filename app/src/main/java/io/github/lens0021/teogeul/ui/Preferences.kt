@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.ArrayRes
 import androidx.compose.foundation.clickable
@@ -18,17 +19,134 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import io.github.lens0021.teogeul.R
+import io.github.lens0021.teogeul.input.ImeStatusHelper
 import io.github.lens0021.teogeul.model.KeyMapping
 import io.github.lens0021.teogeul.model.KeyStroke
 import io.github.lens0021.teogeul.model.VirtualKeyAction
 
 // Utility
+
+fun formatKeyCode(keyCode: Int): String {
+    val raw = KeyEvent.keyCodeToString(keyCode)
+    return if (raw.startsWith("KEYCODE_")) raw.removePrefix("KEYCODE_") else raw
+}
+
+data class ImeUiStatus(
+    val teogeulEnabled: Boolean,
+    val currentImeLabel: String?,
+)
+
+fun readImeUiStatus(context: Context): ImeUiStatus {
+    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+    val pm = context.packageManager
+
+    fun toInstalled(list: List<android.view.inputmethod.InputMethodInfo>) =
+        list.map { info ->
+            ImeStatusHelper.InstalledIme(
+                id = info.id,
+                packageName = info.packageName,
+                label = info.loadLabel(pm).toString(),
+            )
+        }
+    val enabled = toInstalled(imm.enabledInputMethodList)
+    val installed = toInstalled(imm.inputMethodList).ifEmpty { enabled }
+    val currentId =
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+    return ImeUiStatus(
+        teogeulEnabled = ImeStatusHelper.isImeEnabled(context.packageName, enabled),
+        currentImeLabel = ImeStatusHelper.currentImeLabel(currentId, installed),
+    )
+}
+
+@Composable
+fun rememberImeUiStatus(): ImeUiStatus {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
+    var status by remember { mutableStateOf(readImeUiStatus(context)) }
+
+    fun refresh() {
+        status = readImeUiStatus(context)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    refresh()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(view) {
+        val listener =
+            ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+                if (hasFocus) {
+                    refresh()
+                }
+            }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+    }
+    return status
+}
+
+/** 제목 오른쪽에 현재 값을 강조색(또는 꺼짐일 때 흐린 색)으로 붙입니다. 긴 제목은 줄바꿈됩니다. */
+@Composable
+fun PreferenceTitleRow(
+    title: String,
+    value: String? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueHighlighted: Boolean = true,
+) {
+    val titleColor =
+        if (enabled) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        }
+    val valueColor =
+        when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            valueHighlighted -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = titleColor,
+            modifier = Modifier.weight(1f),
+        )
+        if (!value.isNullOrEmpty()) {
+            Text(
+                text = stringResource(R.string.preference_current_value, value),
+                style = MaterialTheme.typography.bodyLarge,
+                color = valueColor,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    }
+}
+
 @Composable
 fun stringArrayResource(
     @ArrayRes id: Int,
@@ -58,6 +176,7 @@ fun PreferenceItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    currentValue: String? = null,
     enabled: Boolean = true,
 ) {
     Surface(
@@ -69,15 +188,10 @@ fun PreferenceItem(
         Column(
             modifier = Modifier.padding(16.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
+            PreferenceTitleRow(
+                title = title,
+                value = currentValue,
+                enabled = enabled,
             )
             if (summary != null) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -152,11 +266,12 @@ fun ListPreference(
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
-    val displaySummary = summary ?: entries.getOrNull(entryValues.indexOf(selectedValue)) ?: ""
+    val selectedLabel = entries.getOrNull(entryValues.indexOf(selectedValue)) ?: selectedValue
 
     PreferenceItem(
         title = title,
-        summary = displaySummary,
+        summary = summary,
+        currentValue = selectedLabel,
         onClick = { showDialog = true },
         enabled = enabled,
         modifier = modifier,
@@ -241,6 +356,7 @@ fun IntEditTextPreference(
     PreferenceItem(
         title = title,
         summary = summary,
+        currentValue = value.toString(),
         onClick = { showDialog = true },
         enabled = enabled,
         modifier = modifier,
@@ -294,9 +410,13 @@ fun KeystrokePreference(
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
+    val currentLabel =
+        keystrokeValue.toIntOrNull()?.let { formatKeyCode(it) } ?: keystrokeValue
+
     PreferenceItem(
         title = title,
         summary = summary,
+        currentValue = currentLabel,
         onClick = { showDialog = true },
         modifier = modifier,
     )
@@ -378,10 +498,18 @@ fun EnableInputMethodPreference(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val status = rememberImeUiStatus()
+    val currentValue =
+        if (status.teogeulEnabled) {
+            stringResource(R.string.preference_ime_enabled)
+        } else {
+            stringResource(R.string.preference_ime_disabled)
+        }
 
     PreferenceItem(
         title = title,
         summary = summary,
+        currentValue = currentValue,
         onClick = {
             context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         },
@@ -395,9 +523,13 @@ fun PickInputMethodPreference(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val status = rememberImeUiStatus()
+    val currentLabel =
+        status.currentImeLabel ?: stringResource(R.string.preference_current_ime_unknown)
 
     PreferenceItem(
         title = title,
+        currentValue = currentLabel,
         onClick = {
             val inputMethodManager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             inputMethodManager.showInputMethodPicker()
@@ -433,10 +565,18 @@ fun KeyMappingsPreference(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    PreferenceTitleRow(
+                        title = title,
+                        value =
+                            if (mappings.isEmpty()) {
+                                stringResource(R.string.preference_current_none)
+                            } else {
+                                mappings.joinToString(", ") { mapping ->
+                                    "${formatKeyCode(
+                                        mapping.physicalKey,
+                                    )} → ${VirtualKeyAction.getDisplayName(mapping.virtualAction, context)}"
+                                }
+                            },
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
