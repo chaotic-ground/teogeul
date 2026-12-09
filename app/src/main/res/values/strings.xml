@@ -74,6 +74,12 @@
 	<string name="preference_system_start_hangul_mode_keep_last">마지막 언어 유지(기본값)</string>
 	<string name="preference_system_start_hangul_mode_start_english">항상 영어로 초기화</string>
 
+	<string name="preference_system_shift_space_toggle_title">Shift+Space로 한/영 전환</string>
+	<string name="preference_system_shift_space_toggle_summary">Shift+스페이스를 누르면 한/영을 전환합니다(삼성 키보드와 같은 방식). 한/영 키(LANGUAGE_SWITCH, KANA, HENKAN, MUHENKAN, EISU, KATAKANA_HIRAGANA)는 항상 한/영 전환으로 처리합니다.</string>
+	<string name="preference_system_right_alt_toggle_title">오른쪽 Alt로 한/영 전환</string>
+	<string name="preference_system_right_alt_toggle_summary">한/영 키가 오른쪽 Alt로 들어오는 키보드에서 켜세요. 켜면 오른쪽 Alt를 다른 단축키 용도로 쓸 수 없습니다.</string>
+
+
 	<!-- About -->
 	<string name="preference_aboutime_menu">IME 정보</string>
 	<string name="preference_about_license">라이센스</string>

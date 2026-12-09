@@ -83,6 +83,20 @@ class SettingsViewModel
                 SettingsDefaults.SYSTEM_KEY_MAPPINGS,
             )
 
+        val systemShiftSpaceToggle: StateFlow<Boolean> =
+            repository.systemShiftSpaceToggle.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                SettingsDefaults.SYSTEM_SHIFT_SPACE_TOGGLE,
+            )
+
+        val systemRightAltToggle: StateFlow<Boolean> =
+            repository.systemRightAltToggle.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE,
+            )
+
         fun updatePreference(
             key: String,
             value: Any,
@@ -97,6 +111,10 @@ class SettingsViewModel
                                     SettingsKeys.hardwareFullMoachigi,
                                     value,
                                 )
+                            "system_shift_space_toggle" ->
+                                repository.updateBoolean(SettingsKeys.systemShiftSpaceToggle, value)
+                            "system_right_alt_toggle" ->
+                                repository.updateBoolean(SettingsKeys.systemRightAltToggle, value)
                             "system_use_standard_jamo" ->
                                 repository.updateBoolean(
                                     SettingsKeys.systemUseStandardJamo,

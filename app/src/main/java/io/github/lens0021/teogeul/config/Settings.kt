@@ -16,6 +16,8 @@ object SettingsDefaults {
     const val SYSTEM_START_HANGUL_MODE = SettingsValues.START_HANGUL_MODE_KEEP_LAST
     const val SYSTEM_HARDWARE_LANG_KEY_STROKE = "218" // KeyEvent.KEYCODE_KANA (deprecated)
     const val SYSTEM_KEY_MAPPINGS = "218|toggle_language" // KANA key -> Toggle Language
+    const val SYSTEM_SHIFT_SPACE_TOGGLE = true
+    const val SYSTEM_RIGHT_ALT_TOGGLE = false
 }
 
 object SettingsValues {
@@ -35,6 +37,9 @@ object SettingsKeys {
     val systemStartHangulMode = stringPreferencesKey("system_start_hangul_mode")
     val systemHardwareLangKeyStroke = stringPreferencesKey("system_hardware_lang_key_stroke") // deprecated
     val systemKeyMappings = stringPreferencesKey("system_key_mappings")
+    val systemShiftSpaceToggle = booleanPreferencesKey("system_shift_space_toggle")
+    val systemRightAltToggle = booleanPreferencesKey("system_right_alt_toggle")
+    val lastLanguage = intPreferencesKey("last_language")
 }
 
 data class SettingsSnapshot(
@@ -48,4 +53,7 @@ data class SettingsSnapshot(
     val systemStartHangulMode: String,
     val systemHardwareLangKeyStroke: String, // deprecated
     val systemKeyMappings: String,
+    val systemShiftSpaceToggle: Boolean = SettingsDefaults.SYSTEM_SHIFT_SPACE_TOGGLE,
+    val systemRightAltToggle: Boolean = SettingsDefaults.SYSTEM_RIGHT_ALT_TOGGLE,
+    val lastLanguage: Int? = null,
 )

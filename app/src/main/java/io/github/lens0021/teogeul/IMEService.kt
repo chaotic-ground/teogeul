@@ -11,7 +11,6 @@ import android.view.inputmethod.InputMethodManager
 import io.github.lens0021.teogeul.config.SettingsDefaults
 import io.github.lens0021.teogeul.config.SettingsRepository
 import io.github.lens0021.teogeul.config.SettingsSnapshot
-import io.github.lens0021.teogeul.config.SettingsValues
 import io.github.lens0021.teogeul.config.settingsDataStore
 import io.github.lens0021.teogeul.input.CommitComposingTextEvent
 import io.github.lens0021.teogeul.input.InputEventBus
@@ -19,6 +18,8 @@ import io.github.lens0021.teogeul.input.InputKeyEvent
 import io.github.lens0021.teogeul.input.InputTimeoutEvent
 import io.github.lens0021.teogeul.input.KeyEventHandler
 import io.github.lens0021.teogeul.input.KeyUpEvent
+import io.github.lens0021.teogeul.input.LanguageToggle
+import io.github.lens0021.teogeul.input.LanguageToggleOptions
 import io.github.lens0021.teogeul.input.LayoutConverter
 import io.github.lens0021.teogeul.korean.EngineMode
 import io.github.lens0021.teogeul.korean.HangulEngine
@@ -72,6 +73,7 @@ class IMEService() :
     var hardwareLangKey: KeyStroke? = null // deprecated
     var keyMappings: KeyMappings = KeyMappings.EMPTY
     private var skipNextWindowHiddenSwitch: Boolean = false
+    var languageToggleOptions: LanguageToggleOptions = LanguageToggleOptions()
 
     private val layoutConverter = LayoutConverter()
     private val keyEventHandler by lazy {
@@ -96,10 +98,12 @@ class IMEService() :
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.showInputMethodPicker()
             },
+            languageToggleOptionsProvider = { languageToggleOptions },
         )
     }
 
     private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var eventJob: Job? = null
     private val settingsRepository by lazy { SettingsRepository(applicationContext.settingsDataStore) }
 
@@ -115,6 +119,11 @@ class IMEService() :
 
     override fun onCreate() {
         super.onCreate()
+        // 서비스가 다시 만들어져도 마지막 한/영 상태를 이어 갑니다.
+        currentLanguage =
+            LanguageToggle.restoreLanguage(
+                runCatching { runBlocking { settingsRepository.snapshot() }.lastLanguage }.getOrNull(),
+            )
         eventJob =
             eventScope.launch {
                 InputEventBus.events.collect { event ->
@@ -198,6 +207,11 @@ class IMEService() :
         if (resetLanguage) {
             applyStartLanguage(snapshot.systemStartHangulMode)
         }
+        languageToggleOptions =
+            LanguageToggleOptions(
+                shiftSpaceToggle = snapshot.systemShiftSpaceToggle,
+                rightAltToggle = snapshot.systemRightAltToggle,
+            )
         hardwareLangKey = KeyStroke.parse(snapshot.systemHardwareLangKeyStroke) // deprecated
         keyMappings = KeyMappings.parse(snapshot.systemKeyMappings)
 
@@ -214,15 +228,7 @@ class IMEService() :
     }
 
     private fun applyStartLanguage(mode: String) {
-        currentLanguage =
-            when (mode) {
-                SettingsValues.START_HANGUL_MODE_START_HANGUL -> EngineMode.LANG_KO
-                SettingsValues.START_HANGUL_MODE_START_ENGLISH -> EngineMode.LANG_EN
-                "new_input",
-                "always",
-                -> EngineMode.LANG_KO
-                else -> currentLanguage
-            }
+        currentLanguage = LanguageToggle.startLanguage(mode, currentLanguage)
     }
 
     private fun applyEngineMode(mode: EngineMode) {
@@ -259,18 +265,21 @@ class IMEService() :
     }
 
     private fun toggleLanguage() {
-        currentLanguage =
-            if (currentLanguage == EngineMode.LANG_EN) {
-                EngineMode.LANG_KO
-            } else {
-                EngineMode.LANG_EN
-            }
+        currentLanguage = LanguageToggle.toggled(currentLanguage)
         applyPreferences()
+        saveLastLanguage(currentLanguage)
+    }
+
+    private fun saveLastLanguage(language: Int) {
+        ioScope.launch {
+            runCatching { settingsRepository.saveLastLanguage(language) }
+        }
     }
 
     override fun hideWindow() {
         super.hideWindow()
-        directInputMode = true
+        // 물리 키보드가 연결되어 입력창이 숨겨져도 선택된 한글 배열을 유지합니다.
+        // (이전에는 여기서 directInputMode를 켜서 영문 패스스루가 될 수 있었습니다.)
         hideStatusIcon()
     }
 
@@ -278,12 +287,20 @@ class IMEService() :
         super.onDestroy()
         eventJob?.cancel()
         eventScope.cancel()
+        ioScope.cancel()
     }
 
     override fun onKeyUp(
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        // 한/영 키는 키업도 항상 소비해 시스템에서 다시 처리(이중 전환)되지 않게 합니다.
+        if (LanguageToggle.isToggleKeyUp(keyCode, languageToggleOptions) &&
+            keyEventHandlerMappedNothing(keyCode)
+        ) {
+            consumeDownEvent = false
+            return true
+        }
         if (!consumeDownEvent) {
             return super.onKeyUp(keyCode, event)
         }
@@ -352,6 +369,12 @@ class IMEService() :
             snapshot.hardwareAlphabetLayout
         }
     }
+
+    private fun keyEventHandlerMappedNothing(keyCode: Int): Boolean =
+        keyMappings.mappings.none {
+            it.physicalKey ==
+                keyCode
+        }
 
     private fun handleNoHardwareOnStart() {
         if (isHardwareKeyboardActive()) {
