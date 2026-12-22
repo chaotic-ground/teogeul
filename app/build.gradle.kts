@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -35,18 +34,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.txt")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.txt")
             // Use debug signing config for development/testing releases
             signingConfig = signingConfigs.getByName("debug")
-        }
-    }
-
-    applicationVariants.all {
-        outputs.all {
-            val outputImpl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val buildType = buildType.name
-            val version = versionName
-            outputImpl.outputFileName = "teogeul-$buildType-$version.apk"
         }
     }
 
@@ -54,6 +44,15 @@ android {
         checkAllWarnings = true
         disable += setOf("MissingTranslation", "ObsoleteLintCustomCheck")
         error += setOf("MissingPrefix", "StringFormatInvalid")
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val outputImpl = output as com.android.build.api.variant.impl.VariantOutputImpl
+            outputImpl.outputFileName.set(outputImpl.versionName.map { "teogeul-${variant.buildType}-$it.apk" })
+        }
     }
 }
 
